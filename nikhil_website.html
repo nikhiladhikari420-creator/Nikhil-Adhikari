@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nikhil Adhikari | Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, collection, getDocs, orderBy, query }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD__Cp2tgAysmjBKl9cH2cz7znnr-BGV2g",
+      authDomain: "personal-website-c08ff.firebaseapp.com",
+      databaseURL: "https://personal-website-c08ff-default-rtdb.firebaseio.com",
+      projectId: "personal-website-c08ff",
+      storageBucket: "personal-website-c08ff.firebasestorage.app",
+      messagingSenderId: "433188336414",
+      appId: "1:433188336414:web:a9781aa74aa26cb1830f0f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+
+    const DEFAULT = {
+      name:     "Nikhil Adhikari",
+      title:    "Computer Science Student",
+      bio:      "Computer Science Student passionate about technology, coding, and building the future — one line at a time.",
+      email:    "nikhiladhikari420@gmail.com",
+      whatsapp: "+977 9767512100",
+      waLink:   "https://wa.me/9779767512100",
+      location: "Nepal 🇳🇵",
+      photo:    ""
+    };
+
+    async function loadProfile() {
+      try {
+        const snap = await getDoc(doc(db, "site", "profile"));
+        renderProfile(snap.exists() ? { ...DEFAULT, ...snap.data() } : DEFAULT);
+      } catch {
+        renderProfile(DEFAULT);
+      }
+    }
+
+    async function loadNews() {
+      try {
+        const q    = query(collection(db, "news"), orderBy("createdAt", "desc"));
+        const snap = await getDocs(q);
+        const list = document.getElementById("newsList");
+        if(snap.empty) { list.style.display="none"; document.getElementById("newsSection").style.display="none"; return; }
+        list.innerHTML = "";
+        document.getElementById("newsSection").style.display = "block";
+        snap.forEach(d => {
+          const data = d.data();
+          const el = document.createElement("div");
+          el.className = "news-card reveal";
+          el.innerHTML = `
+            <div class="news-card-top">
+              <span class="news-tag">${esc(data.tag||"Update")}</span>
+              <span class="news-date">${data.createdAt?.toDate ? data.createdAt.toDate().toLocaleDateString('en-GB') : ''}</span>
+            </div>
+            <div class="news-title">${esc(data.title)}</div>
+            <div class="news-body">${esc(data.body||"")}</div>
+          `;
+          list.appendChild(el);
+        });
+        observeReveal();
+      } catch(e) {
+        document.getElementById("newsSection").style.display="none";
+      }
+    }
+
+    function renderProfile(d) {
+      setText("heroName",  d.name);
+      setText("heroBio",   d.bio);
+      setText("cardName",  d.name);
+      setText("cardTitle", d.title||"Computer Science Student");
+      setText("cardEmail", d.email);
+      setText("cardWA",    d.whatsapp);
+      setText("cardLoc",   d.location);
+
+      const eLink = document.getElementById("emailLink");
+      const wLink = document.getElementById("waLink");
+      const sBtn  = document.getElementById("sendEmailBtn");
+      if(eLink){ eLink.textContent = d.email;    eLink.href = "mailto:"+d.email; }
+      if(wLink){ wLink.textContent = d.whatsapp; wLink.href = d.waLink; }
+      if(sBtn)   sBtn.href = "mailto:"+d.email;
+
+      if(d.photo) {
+        const img = document.getElementById("profileImg");
+        const ph  = document.getElementById("photoPH");
+        if(img){ img.src=d.photo; img.style.display="block"; }
+        if(ph)  ph.style.display="none";
+      }
+    }
+
+    function setText(id,v){ const e=document.getElementById(id); if(e) e.textContent=v; }
+    function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+    function observeReveal(){
+      const obs = new IntersectionObserver(
+        entries=>entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add("visible"); }),
+        {threshold:.1}
+      );
+      document.querySelectorAll(".reveal").forEach(el=>obs.observe(el));
+    }
+
+    loadProfile();
+    loadNews();
+    window.addEventListener("DOMContentLoaded", observeReveal);
+  </script>
+
+  <style>
+    :root{
+      --bg:#0a0a12;--card:#181828;--panel:#11111e;
+      --a1:#7c3aed;--a2:#06b6d4;--a3:#f59e0b;
+      --text:#e8e8f0;--muted:#8888aa;--border:#2a2a40;
+      --g1:rgba(124,58,237,.32);--g2:rgba(6,182,212,.22);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+    .bg-mesh{
+      position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:
+        radial-gradient(ellipse 80% 60% at 15% 10%,rgba(124,58,237,.18) 0%,transparent 60%),
+        radial-gradient(ellipse 60% 50% at 85% 80%,rgba(6,182,212,.13) 0%,transparent 60%),
+        radial-gradient(ellipse 40% 40% at 50% 50%,rgba(245,158,11,.06) 0%,transparent 60%),
+        var(--bg);
+      animation:meshMove 14s ease-in-out infinite alternate;
+    }
+    @keyframes meshMove{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(22deg)}}
+
+    /* ── NAV ── */
+    nav{
+      position:sticky;top:0;z-index:50;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:16px 40px;
+      background:rgba(10,10,18,.88);backdrop-filter:blur(20px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;
+      background:linear-gradient(135deg,var(--a1),var(--a2));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .nav-links{display:flex;gap:28px;list-style:none;}
+    .nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;
+      transition:color .2s;position:relative;}
+    .nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;
+      width:0;height:2px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .3s;}
+    .nav-links a:hover{color:var(--text);}
+    .nav-links a:hover::after{width:100%;}
+
+    /* ── HERO ── */
+    .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;text-align:center;padding:80px 20px;position:relative;z-index:1;}
+
+    .photo-ring{position:relative;margin-bottom:36px;width:160px;height:160px;}
+    .photo-ring::before{content:'';position:absolute;inset:-4px;border-radius:50%;
+      background:linear-gradient(135deg,var(--a1),var(--a2),var(--a3));
+      animation:spin 4s linear infinite;}
+    .photo-ring::after{content:'';position:absolute;inset:-8px;border-radius:50%;
+      background:linear-gradient(135deg,var(--a2),var(--a1));
+      opacity:.25;animation:spin 7s linear infinite reverse;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .photo-frame{position:relative;z-index:2;width:160px;height:160px;border-radius:50%;
+      overflow:hidden;background:var(--card);border:4px solid var(--bg);
+      display:flex;align-items:center;justify-content:center;}
+    .photo-frame img{width:100%;height:100%;object-fit:cover;display:none;}
+    .photo-ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:12px;}
+
+    .hero-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 18px;
+      border-radius:20px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.28);
+      color:var(--a1);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;
+      margin-bottom:22px;animation:fadeUp .8s ease .1s both;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+
+    .hero h1{font-family:'Syne',sans-serif;font-size:clamp(40px,7vw,80px);font-weight:800;
+      line-height:1.05;margin-bottom:18px;animation:fadeUp .8s ease .2s both;}
+    .hero h1 span{background:linear-gradient(135deg,var(--a1),var(--a2));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .hero-sub{font-size:17px;color:var(--muted);max-width:520px;line-height:1.75;
+      margin-bottom:40px;animation:fadeUp .8s ease .3s both;}
+    .hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:fadeUp .8s ease .4s both;}
+
+    .btn-primary{padding:13px 30px;border-radius:12px;
+      background:linear-gradient(135deg,var(--a1),var(--a2));border:none;color:#fff;
+      font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;
+      box-shadow:0 8px 28px var(--g1);transition:transform .2s,opacity .2s;
+      text-decoration:none;display:inline-block;}
+    .btn-primary:hover{transform:translateY(-2px);opacity:.9;}
+    .btn-outline{padding:13px 30px;border-radius:12px;background:transparent;
+      border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;
+      font-size:15px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s;
+      text-decoration:none;display:inline-block;}
+    .btn-outline:hover{border-color:var(--a2);background:rgba(6,182,212,.06);}
+
+    /* ── SECTIONS ── */
+    section{padding:80px 40px;max-width:1100px;margin:0 auto;position:relative;z-index:1;}
+    .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;
+      letter-spacing:3px;color:var(--a2);margin-bottom:12px;}
+    .sec-title{font-family:'Syne',sans-serif;font-size:clamp(26px,4vw,40px);
+      font-weight:800;margin-bottom:36px;}
+
+    /* ── ABOUT CARDS ── */
+    .about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+    .info-card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+      padding:22px;transition:border-color .3s,transform .3s,box-shadow .3s;
+      position:relative;overflow:hidden;}
+    .info-card::before{content:'';position:absolute;inset:0;opacity:0;
+      background:radial-gradient(circle at 50% 0%,var(--g1),transparent 70%);transition:opacity .3s;}
+    .info-card:hover{transform:translateY(-4px);border-color:var(--a1);box-shadow:0 12px 40px var(--g1);}
+    .info-card:hover::before{opacity:1;}
+    .card-icon{font-size:26px;margin-bottom:12px;}
+    .card-lbl{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);
+      text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+    .card-val{font-size:16px;font-weight:500;}
+
+    /* ── SKILLS ── */
+    .skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:13px;}
+    .skill-pill{background:var(--card);border:1px solid var(--border);border-radius:12px;
+      padding:14px;text-align:center;font-size:14px;font-weight:500;transition:all .25s;cursor:default;}
+    .skill-pill:hover{border-color:var(--a2);color:var(--a2);
+      box-shadow:0 0 22px var(--g2);transform:translateY(-3px);}
+
+    /* ── NEWS ── */
+    #newsSection{display:none;}
+    .news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+    .news-card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+      padding:22px;transition:border-color .3s,transform .3s,box-shadow .3s;}
+    .news-card:hover{transform:translateY(-4px);border-color:var(--a2);box-shadow:0 12px 36px var(--g2);}
+    .news-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .news-tag{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;
+      background:rgba(6,182,212,.12);color:var(--a2);border:1px solid rgba(6,182,212,.25);
+      text-transform:uppercase;letter-spacing:.5px;}
+    .news-date{color:var(--muted);font-size:12px;}
+    .news-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;}
+    .news-body{color:var(--muted);font-size:14px;line-height:1.65;}
+
+    /* ── CONTACT ── */
+    .contact-strip{background:var(--card);border:1px solid var(--border);border-radius:20px;
+      padding:36px;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between;}
+    .contact-item{display:flex;align-items:center;gap:14px;}
+    .contact-icon{width:48px;height:48px;border-radius:12px;display:flex;
+      align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+    .ic-e{background:rgba(124,58,237,.14);}
+    .ic-w{background:rgba(6,182,212,.12);}
+    .contact-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+    .contact-val{font-size:15px;font-weight:500;}
+    .contact-val a{color:var(--text);text-decoration:none;transition:color .2s;}
+    .contact-val a:hover{color:var(--a2);}
+
+    /* ── REVEAL ── */
+    .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;}
+    .reveal.visible{opacity:1;transform:none;}
+
+    /* ── FOOTER ── */
+    footer{text-align:center;padding:36px;border-top:1px solid var(--border);
+      color:var(--muted);font-size:13px;position:relative;z-index:1;}
+    footer span{color:var(--a1);}
+
+    @media(max-width:600px){
+      nav{padding:14px 18px;} .nav-links{display:none;}
+      section{padding:60px 18px;} .contact-strip{flex-direction:column;}
+    }
+  </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">NA</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#news">Updates</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="photo-ring">
+    <div class="photo-frame">
+      <img id="profileImg" src="" alt="Nikhil Adhikari"/>
+      <div class="photo-ph" id="photoPH">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Nikhil</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-tag">🇳🇵 Nepal</div>
+  <h1><span id="heroName">Nikhil Adhikari</span></h1>
+  <p class="hero-sub" id="heroBio">Computer Science Student passionate about technology, coding, and building the future — one line at a time.</p>
+  <div class="hero-btns">
+    <a href="#contact" class="btn-primary">Get in Touch</a>
+    <a href="#about" class="btn-outline">Know More</a>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="sec-label">Who I Am</div>
+    <div class="sec-title">About Me</div>
+    <div class="about-grid">
+      <div class="info-card"><div class="card-icon">👤</div><div class="card-lbl">Full Name</div><div class="card-val" id="cardName">Nikhil Adhikari</div></div>
+      <div class="info-card"><div class="card-icon">🎓</div><div class="card-lbl">Field</div><div class="card-val" id="cardTitle">Computer Science Student</div></div>
+      <div class="info-card"><div class="card-icon">🇳🇵</div><div class="card-lbl">Location</div><div class="card-val" id="cardLoc">Nepal 🇳🇵</div></div>
+      <div class="info-card"><div class="card-icon">📚</div><div class="card-lbl">Status</div><div class="card-val">Student</div></div>
+      <div class="info-card"><div class="card-icon">📧</div><div class="card-lbl">Email</div><div class="card-val" id="cardEmail">nikhiladhikari420@gmail.com</div></div>
+      <div class="info-card"><div class="card-icon">💬</div><div class="card-lbl">WhatsApp</div><div class="card-val" id="cardWA">+977 9767512100</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="reveal">
+    <div class="sec-label">What I Know</div>
+    <div class="sec-title">Skills & Technologies</div>
+    <div class="skills-grid">
+      <div class="skill-pill">🐍 Python</div>
+      <div class="skill-pill">☕ Java</div>
+      <div class="skill-pill">🌐 HTML/CSS</div>
+      <div class="skill-pill">⚡ JavaScript</div>
+      <div class="skill-pill">🗄️ SQL</div>
+      <div class="skill-pill">🐧 Linux</div>
+      <div class="skill-pill">📱 C/C++</div>
+      <div class="skill-pill">🔧 Git</div>
+      <div class="skill-pill">🧮 Algorithms</div>
+      <div class="skill-pill">🔒 Networking</div>
+    </div>
+  </div>
+</section>
+
+<!-- NEWS (auto-hides if empty) -->
+<section id="news">
+  <div id="newsSection">
+    <div class="reveal">
+      <div class="sec-label">Latest</div>
+      <div class="sec-title">News & Updates</div>
+      <div class="news-grid" id="newsList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="reveal">
+    <div class="sec-label">Reach Out</div>
+    <div class="sec-title">Contact Me</div>
+    <div class="contact-strip">
+      <div class="contact-item">
+        <div class="contact-icon ic-e">📧</div>
+        <div>
+          <div class="contact-lbl">Email</div>
+          <div class="contact-val"><a id="emailLink" href="mailto:nikhiladhikari420@gmail.com">nikhiladhikari420@gmail.com</a></div>
+        </div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon ic-w">💬</div>
+        <div>
+          <div class="contact-lbl">WhatsApp</div>
+          <div class="contact-val"><a id="waLink" href="https://wa.me/9779767512100" target="_blank">+977 9767512100</a></div>
+        </div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon" style="background:rgba(245,158,11,.1)">🇳🇵</div>
+        <div>
+          <div class="contact-lbl">Location</div>
+          <div class="contact-val">Nepal</div>
+        </div>
+      </div>
+      <a id="sendEmailBtn" href="mailto:nikhiladhikari420@gmail.com" class="btn-primary">Send Email →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Crafted with ❤️ by <span>Nikhil Adhikari</span> &nbsp;·&nbsp; Nepal 🇳🇵 &nbsp;·&nbsp; 2025</p>
+</footer>
+</body>
+</html>
